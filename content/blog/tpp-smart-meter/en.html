@@ -6,12 +6,12 @@
     the pipes and how much is just wasted.
 </p>
 <p>
-    That was the topic of our final project in Electronics Engineering at FIUBA: design, build and test a
+    That was the topic of a final project in Electronics Engineering at FIUBA: design, build and test a
     complete water telemetering system, from the device that sits inside the meter box to the server that
-    receives the readings. This post covers what we built and, mostly, what broke along the way.
+    receives the readings. This post covers what was built and, mostly, what broke along the way.
 </p>
 
-<h2>What we built</h2>
+<h2>What was built</h2>
 <p>
     The system has four parts:
 </p>
@@ -19,7 +19,7 @@
     <li><strong>The device:</strong> it goes inside the meter box, runs on a battery and reads the flowmeter's
         pulse output. Each pulse is a fixed number of litres.</li>
     <li><strong>The firmware:</strong> it counts the pulses and wakes up once a day to send a report.</li>
-    <li><strong>The board:</strong> our own PCB with the microcontroller, the cellular module and the
+    <li><strong>The board:</strong> a custom PCB with the microcontroller, the cellular module and the
         antenna.</li>
     <li><strong>The central server (HES, head-end system):</strong> it receives the readings, stores them and
         makes them available to the water company.</li>
@@ -42,7 +42,7 @@
     the report and shuts everything down again.
 </p>
 <p>
-    We measured consumption with a Nordic Power Profiler Kit II, separately for the microcontroller and the
+    Consumption was measured with a Nordic Power Profiler Kit II, separately for the microcontroller and the
     modem. This is the modem current over a full session:
 </p>
 <img src="/static/images/blog/tpp-smart-meter/consumo-sesion.webp"
@@ -69,8 +69,8 @@
     a microcontroller with 32 KB of flash and 8 KB of RAM it didn't fit next to everything else.
 </p>
 <p>
-    We kept the part of the standard that defines the data, COSEM objects and OBIS addresses, and carried it
-    over a small binary protocol of our own. Our device can't talk to a commercial DLMS concentrator, but the
+    Only the part of the standard that defines the data, COSEM objects and OBIS addresses, was kept, and it is
+    carried over a small custom binary protocol. The device can't talk to a commercial DLMS concentrator, but the
     data and the way you ask for it are the same, so moving to the full stack later would mean changing the
     transport, not redesigning everything. A daily session is seven messages: <code>HANDSHAKE</code>,
     <code>READ</code>, <code>WRITE</code> and a closing <code>ACK</code>, plus their responses.
@@ -93,8 +93,8 @@
     Data goes to PostgreSQL, and the whole system publishes metrics to Prometheus, with Grafana dashboards.
 </p>
 <p>
-    To test it we ran three nodes, one on the development server and two on a local machine, joined over a
-    private network and sharing one database. We threw 80 simulated devices at them in three batches. In test
+    The test setup was three nodes, one on the development server and two on a local machine, joined over a
+    private network and sharing one database. They were hit with 80 simulated devices in three batches. In test
     mode the scheduler books sessions five minutes out instead of once a day, so you can watch many full cycles
     in a short time.
 </p>
@@ -107,7 +107,7 @@
     This is where I learned the most, and none of it shows up in an architecture diagram.
 </p>
 
-<h3>The cellular network wouldn't allow our design</h3>
+<h3>The cellular network wouldn't allow the original design</h3>
 <p>
     The protocol was designed as a pull: the HES opens the connection to the device when it wakes up. That's
     the right model, because the server decides when each meter talks, but it assumes the device has a stable
@@ -123,9 +123,9 @@
     alt="On a public APN the CGNAT blocks the server's pull and the device starts the session; with a private APN and a fixed IP the direct pull works"
     width="1400" height="800" loading="lazy" decoding="async">
 <p>
-    For now we fixed it by flipping who starts the session. The device already keeps a socket open to the
-    server, and that socket does get through the CGNAT, leaving a pinhole the server can answer through. We
-    added a single message, <code>SESSION_START_REQUEST</code>, that tells the HES to start the session over
+    For now it was fixed by flipping who starts the session. The device already keeps a socket open to the
+    server, and that socket does get through the CGNAT, leaving a pinhole the server can answer through. A
+    single message was added, <code>SESSION_START_REQUEST</code>, that tells the HES to start the session over
     that socket. The rest of the protocol and the firmware's state machine stayed the same.
 </p>
 <p>
@@ -137,7 +137,7 @@
 
 <h3>32 KB wasn't enough</h3>
 <p>
-    We picked the STM32L031K6 for its low consumption, and for normal meter operation it was fine: the
+    The STM32L031K6 was picked for its low consumption, and for normal meter operation it was fine: the
     application, the modem state machines and the protocol fit easily. The limit showed up with two things the
     protocol already planned for. Over-the-air updates need room for two firmware images at once plus a
     bootloader to check them, and that doesn't fit in 32 KB. Message authentication fights for the same
@@ -146,7 +146,7 @@
 <p>
     There was no clean fix here. Both features were left pending and documented, with their place already
     reserved in the protocol (the <code>EXECUTE</code> operation and the MAC field). The way forward is a second
-    board revision with an STM32L4, and the consumption we measured leaves room for it without losing the eight
+    board revision with an STM32L4, and the measured consumption leaves room for it without losing the eight
     years. Next time I'll size the memory for everything the product will have to do, not just the first
     version.
 </p>
@@ -164,9 +164,9 @@
     battery out in the field.
 </p>
 <p>
-    We rebuilt the receiver on Tokio: the main loop receives and decodes, and each message is handled in its
+    The receiver was rebuilt on Tokio: the main loop receives and decodes, and each message is handled in its
     own task. A semaphore with a configurable limit holds back new work so a burst can't eat all the memory or
-    database connections. We tested it with batches of simultaneous registrations and no message was lost.
+    database connections. It was tested with batches of simultaneous registrations and no message was lost.
 </p>
 
 <h2>The board</h2>

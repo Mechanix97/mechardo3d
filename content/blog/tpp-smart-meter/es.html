@@ -6,13 +6,13 @@
     pierde en los caños y cuánto se desperdicia.
 </p>
 <p>
-    Ese fue el tema de nuestro trabajo profesional de Ingeniería Electrónica en la FIUBA: diseñar, construir y
+    Ese fue el tema del trabajo profesional de Ingeniería Electrónica en la FIUBA: diseñar, construir y
     probar un sistema de telemedición de agua completo, desde el equipo que va dentro de la caja del medidor
-    hasta el servidor que recibe las lecturas. Acá cuento qué construimos y, sobre todo, qué se rompió en el
+    hasta el servidor que recibe las lecturas. Acá cuento qué se construyó y, sobre todo, qué se rompió en el
     camino.
 </p>
 
-<h2>Qué construimos</h2>
+<h2>Qué se construyó</h2>
 <p>
     El sistema tiene cuatro partes:
 </p>
@@ -43,7 +43,7 @@
     reporte y vuelve a apagar todo.
 </p>
 <p>
-    Medimos el consumo con un Nordic Power Profiler Kit II, por separado para el micro y para el módem. Esta es
+    El consumo se midió con un Nordic Power Profiler Kit II, por separado para el micro y para el módem. Esta es
     la corriente del módem durante una sesión completa:
 </p>
 <img src="/static/images/blog/tpp-smart-meter/consumo-sesion.webp"
@@ -70,8 +70,8 @@
     es grande y en un micro con 32 KB de flash y 8 KB de RAM no entraba junto con todo lo demás.
 </p>
 <p>
-    Nos quedamos con la parte de la norma que define los datos, los objetos COSEM y las direcciones OBIS, y los
-    mandamos sobre un protocolo binario propio, mínimo. Nuestro equipo no habla con un concentrador DLMS
+    De la norma se tomó solo la parte que define los datos, los objetos COSEM y las direcciones OBIS, y esos
+    datos viajan sobre un protocolo binario propio, mínimo. El equipo no habla con un concentrador DLMS
     comercial, pero los datos y la forma de pedirlos son los mismos, así que pasar a la pila completa más
     adelante sería cambiar el transporte y no rediseñar todo. Una sesión diaria son siete mensajes:
     <code>HANDSHAKE</code>, <code>READ</code>, <code>WRITE</code> y el <code>ACK</code> de cierre, con sus
@@ -95,8 +95,8 @@
     datos van a PostgreSQL y todo el sistema publica métricas en Prometheus, con tableros en Grafana.
 </p>
 <p>
-    Para probarlo levantamos tres nodos, uno en el servidor de desarrollo y dos en una máquina local, conectados
-    por una red privada y contra una sola base de datos. Les mandamos 80 dispositivos simulados en tres tandas.
+    Para probarlo se levantaron tres nodos, uno en el servidor de desarrollo y dos en una máquina local, conectados
+    por una red privada y contra una sola base de datos. Se les mandaron 80 dispositivos simulados en tres tandas.
     En modo de prueba el scheduler programa las sesiones a los cinco minutos y no una vez por día, así se ven
     muchos ciclos completos en poco tiempo.
 </p>
@@ -109,7 +109,7 @@
     Esto fue lo que más aprendí, y no aparece en ningún diagrama de arquitectura.
 </p>
 
-<h3>La red celular no dejaba hacer lo que habíamos diseñado</h3>
+<h3>La red celular no permitía el diseño original</h3>
 <p>
     El protocolo estaba pensado como pull: el HES abre la conexión hacia el equipo cuando este se despierta. Es
     el modelo correcto, porque el servidor decide cuándo habla cada medidor, pero da por hecho que el equipo
@@ -125,9 +125,9 @@
     alt="Con APN público el CGNAT bloquea el pull del HES y la sesión la inicia el dispositivo; con APN privado e IP fija el pull directo funciona"
     width="1400" height="800" loading="lazy" decoding="async">
 <p>
-    Lo resolvimos dando vuelta quién arranca la sesión, por ahora. El equipo ya tiene abierto un socket hacia el
+    Por ahora se resolvió dando vuelta quién arranca la sesión. El equipo ya tiene abierto un socket hacia el
     servidor, y ese socket sí pasa el CGNAT y deja un agujero (pinhole) por el que el servidor puede contestar.
-    Agregamos un solo mensaje, <code>SESSION_START_REQUEST</code>, que le avisa al HES que arranque la sesión por
+    Se agregó un solo mensaje, <code>SESSION_START_REQUEST</code>, que le avisa al HES que arranque la sesión por
     ese socket. El resto del protocolo y la máquina de estados del firmware quedaron igual.
 </p>
 <p>
@@ -140,7 +140,7 @@
 
 <h3>Los 32 KB no alcanzaron</h3>
 <p>
-    El STM32L031K6 lo elegimos por consumo, y para el funcionamiento normal del medidor anduvo bien: la
+    El STM32L031K6 se eligió por consumo, y para el funcionamiento normal del medidor anduvo bien: la
     aplicación, las máquinas de estado del módem y el protocolo entran sin problema. El límite apareció con dos
     cosas que el protocolo ya tenía previstas. La actualización remota necesita guardar dos imágenes de firmware
     a la vez más un bootloader que las valide, y eso no entra en 32 KB. La autenticación de mensajes pelea por
@@ -149,7 +149,7 @@
 <p>
     Acá no hubo una solución linda. Las dos funciones quedaron pendientes y documentadas, con su lugar ya
     reservado en el protocolo (la operación <code>EXECUTE</code> y el campo del MAC). El camino es una segunda
-    versión de la placa con un STM32L4, y por el consumo que medimos hay margen para eso sin perder los ocho
+    versión de la placa con un STM32L4, y por el consumo medido hay margen para eso sin perder los ocho
     años. La próxima vez dimensiono la memoria para todo lo que el producto va a tener que hacer, no solo para
     la primera versión.
 </p>
@@ -168,9 +168,9 @@
     concurrencia en el servidor se termina midiendo en años de batería en la calle.
 </p>
 <p>
-    Rehicimos el receptor sobre Tokio: el bucle principal recibe y decodifica, y cada mensaje se procesa en su
+    El receptor se rehízo sobre Tokio: el bucle principal recibe y decodifica, y cada mensaje se procesa en su
     propia tarea. Un semáforo con un tope configurable frena la entrada para que una ráfaga no se coma la
-    memoria ni las conexiones a la base. Lo probamos con tandas de registros simultáneos y no se perdió ningún
+    memoria ni las conexiones a la base. Se probó con tandas de registros simultáneos y no se perdió ningún
     mensaje.
 </p>
 
