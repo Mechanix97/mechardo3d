@@ -8,6 +8,13 @@ use crate::translations::Translations;
 const AUTHOR: &str = "Lucas Rack";
 const GITHUB_URL: &str = "https://github.com/Mechanix97";
 const LINKEDIN_URL: &str = "https://linkedin.com/in/lucasalexisrack";
+/// The lab's own profiles, linked from the site footer. They describe
+/// Mechardo Labs, not the person, so only the Organization lists them.
+const LAB_PROFILES: [&str; 3] = [
+    "https://x.com/MechardoLabs",
+    "https://www.youtube.com/@MechardoLabs",
+    "https://www.instagram.com/mechardo3d/",
+];
 
 /// JSON-LD for a Person (used on `/me`).
 ///
@@ -96,7 +103,7 @@ pub fn organization_schema(config: &AppConfig, lang: Language) -> Value {
         "url": config.url(""),
         "logo": config.url("static/images/Mechardo-labs.png"),
         "description": description,
-        "sameAs": [GITHUB_URL, LINKEDIN_URL],
+        "sameAs": [GITHUB_URL, LINKEDIN_URL, LAB_PROFILES[0], LAB_PROFILES[1], LAB_PROFILES[2]],
         "inLanguage": lang.locale()
     })
 }
@@ -175,7 +182,7 @@ pub fn blog_post_schema(
         "headline": post.title,
         "description": description,
         "datePublished": post.date.format("%Y-%m-%d").to_string(),
-        "dateModified": post.date.format("%Y-%m-%d").to_string(),
+        "dateModified": post.modified.format("%Y-%m-%d").to_string(),
         "mainEntityOfPage": config.url(url_path),
         "author": {
             "@type": "Person",

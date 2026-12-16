@@ -6,7 +6,7 @@
 <article class="card">
     {# The thumbnail repeats the title link, so it is hidden from assistive tech
        instead of announcing the same destination twice. #}
-    <a href="/{{ lang }}/blog/{{ post.id }}" tabindex="-1" aria-hidden="true" class="card-media">
+    <a href="/{{ lang }}/blog/{{ post.slug }}" tabindex="-1" aria-hidden="true" class="card-media">
         <img src="{{ post.thumbnail | default(value='/static/images/martin-fierro.avif') }}" alt=""
             width="1200" height="675" loading="lazy" decoding="async">
     </a>
@@ -14,16 +14,16 @@
         <p class="meta"><time datetime="{{ post.date }}">{{ post.date | date_format(lang=lang) }}</time></p>
         {% if level == "h2" %}
         <h2 class="card-title text-xl leading-snug font-semibold tracking-tight md:text-2xl">
-            <a href="/{{ lang }}/blog/{{ post.id }}">{{ post.title }}</a>
+            <a href="/{{ lang }}/blog/{{ post.slug }}">{{ post.title }}</a>
         </h2>
         {% else %}
         <h3 class="card-title text-xl leading-snug font-semibold tracking-tight md:text-2xl">
-            <a href="/{{ lang }}/blog/{{ post.id }}">{{ post.title }}</a>
+            <a href="/{{ lang }}/blog/{{ post.slug }}">{{ post.title }}</a>
         </h3>
         {% endif %}
         <p class="text-[0.9375rem] leading-relaxed text-muted line-clamp-4">{{ post.summary |
             default(value=t.blog.summary_default) }}</p>
-        <a href="/{{ lang }}/blog/{{ post.id }}" class="link-arrow mt-auto min-h-11">{{ t.blog.read_more }}<span
+        <a href="/{{ lang }}/blog/{{ post.slug }}" class="link-arrow mt-auto min-h-11">{{ t.blog.read_more }}<span
                 class="sr-only">: {{ post.title }}</span>
             <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
                 stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">

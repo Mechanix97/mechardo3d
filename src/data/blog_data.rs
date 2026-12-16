@@ -38,6 +38,7 @@ impl BlogStore {
     /// once here instead of on every request that hits it.
     pub fn load(data_dir: &Path, content_dir: &Path) -> io::Result<Self> {
         let posts = read_posts(&data_dir.join("blog_posts.json"))?;
+        check_urls(&posts)?;
         let content_dir = content_dir.join("blog");
 
         let mut content = HashMap::new();
@@ -80,6 +81,19 @@ impl BlogStore {
         &self.posts
     }
 
+    /// The post served at `/{lang}/blog/{segment}`, and whether `segment`
+    /// is its current URL. A post with a slug also answers on its old
+    /// numeric id, which the route turns into a permanent redirect.
+    pub fn find(&self, segment: &str) -> Option<(&BlogPost, bool)> {
+        if let Some(post) = self.posts.iter().find(|post| post.url_slug() == segment) {
+            return Some((post, true));
+        }
+        self.posts
+            .iter()
+            .find(|post| post.id == segment)
+            .map(|post| (post, false))
+    }
+
     /// Body of a post, in the requested language.
     pub fn content(&self, route: &str, lang: Language) -> Option<&str> {
         self.content
@@ -113,6 +127,51 @@ fn read_posts(path: &Path) -> io::Result<Vec<BlogPost>> {
     Ok(posts)
 }
 
+/// Every post must have its own URL: slugs are plain lowercase words joined
+/// by hyphens, and no slug or id may point at two different posts - a slug
+/// equal to another post's id would make that id's redirect ambiguous.
+fn check_urls(posts: &[BlogPost]) -> io::Result<()> {
+    let mut seen: HashMap<&str, &str> = HashMap::new();
+    for post in posts {
+        if let Some(slug) = post.slug.as_deref()
+            && !is_valid_slug(slug)
+        {
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidInput,
+                format!("Invalid slug for post {}: {}", post.id, slug),
+            ));
+        }
+        let mut segments = vec![post.id.as_str()];
+        if post.url_slug() != post.id {
+            segments.push(post.url_slug());
+        }
+        for segment in segments {
+            if let Some(other) = seen.insert(segment, post.id.as_str())
+                && other != post.id
+            {
+                return Err(io::Error::new(
+                    io::ErrorKind::InvalidInput,
+                    format!(
+                        "Posts {} and {} both answer on /blog/{}",
+                        other, post.id, segment
+                    ),
+                ));
+            }
+        }
+    }
+    Ok(())
+}
+
+fn is_valid_slug(slug: &str) -> bool {
+    !slug.is_empty()
+        && !slug.starts_with('-')
+        && !slug.ends_with('-')
+        && !slug.contains("--")
+        && slug
+            .chars()
+            .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-')
+}
+
 /// Post routes come from the data file and are used to build a path, so they
 /// must stay a single, plain directory name.
 fn is_safe_route(route: &str) -> bool {
@@ -127,6 +186,45 @@ fn is_safe_route(route: &str) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn accepts_only_plain_hyphenated_slugs() {
+        assert!(is_valid_slug("esp32-iot-alarm"));
+        assert!(!is_valid_slug(""));
+        assert!(!is_valid_slug("Alarma-IoT"));
+        assert!(!is_valid_slug("a/b"));
+        assert!(!is_valid_slug("-a"));
+        assert!(!is_valid_slug("a--b"));
+        assert!(!is_valid_slug("alarma-ió"));
+    }
+
+    #[test]
+    fn finds_posts_by_slug_and_by_their_old_id() {
+        let store =
+            BlogStore::load(Path::new("data"), Path::new("content")).expect("posts should load");
+        for post in store.posts() {
+            let (found, current) = store.find(post.url_slug()).expect("slug should resolve");
+            assert_eq!(found.id, post.id);
+            assert!(current);
+
+            let (found, current) = store.find(&post.id).expect("id should resolve");
+            assert_eq!(found.id, post.id);
+            assert_eq!(current, post.slug.is_none());
+        }
+        assert!(store.find("no-such-post").is_none());
+    }
+
+    #[test]
+    fn refuses_a_slug_that_shadows_another_post() {
+        let dir = fixture_dir("shadowing-slug");
+        write_posts_json(
+            &dir,
+            r#"[{"id":"1","slug":"2","title":{"es":"a","en":"a"},"date":"01-01-2025"},
+                {"id":"2","title":{"es":"b","en":"b"},"date":"02-01-2025"}]"#,
+        );
+        assert!(BlogStore::load(&dir, &dir.join("content")).is_err());
+        cleanup(&dir);
+    }
 
     #[test]
     fn rejects_routes_that_escape_the_content_directory() {

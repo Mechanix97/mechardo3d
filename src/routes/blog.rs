@@ -47,13 +47,17 @@ pub async fn blog_post(
     Path((_lang, id)): Path<(String, String)>,
     Extension(state): Extension<AppState>,
 ) -> Response {
-    let posts = state.blog.posts();
-    let Some(post) = posts.iter().find(|post| post.id == id) else {
+    let Some((post, current)) = state.blog.find(&id) else {
         if REMOVED_POSTS.contains(&id.as_str()) {
             return Redirect::permanent(&format!("/{}/blog", lang.as_str())).into_response();
         }
         return pages::not_found(&state, lang);
     };
+    if !current {
+        // An old numeric URL of a post that now has a slug.
+        return Redirect::permanent(&format!("/{}/blog/{}", lang.as_str(), post.url_slug()))
+            .into_response();
+    }
 
     let view = BlogPostView::new(post, lang);
 
@@ -65,9 +69,11 @@ pub async fn blog_post(
         None => view.summary.clone().unwrap_or_default(),
     };
 
-    let canonical_path = format!("blog/{}", view.id);
+    let canonical_path = format!("blog/{}", view.slug);
     let description = truncate_chars(
-        view.summary.as_deref().unwrap_or(""),
+        post.get_description(lang)
+            .or(view.summary.as_deref())
+            .unwrap_or(""),
         META_DESCRIPTION_CHARS,
     );
     let schema = json_ld::blog_post_schema(
@@ -98,15 +104,21 @@ pub async fn blog_post(
         .og_type("article")
         .path(canonical_path.as_str())
         .schema(json!([schema, breadcrumbs]));
+    let meta = match post.og_image.as_deref() {
+        Some(image) => meta.og_image(image),
+        None => meta,
+    };
     let meta = if description.is_empty() {
         meta
     } else {
         meta.description(description)
     };
 
-    let related: Vec<BlogPostView> = posts
+    let related: Vec<BlogPostView> = state
+        .blog
+        .posts()
         .iter()
-        .filter(|candidate| candidate.id != id)
+        .filter(|candidate| candidate.id != post.id)
         .choose_multiple(&mut rng(), RELATED_POSTS)
         .into_iter()
         .map(|post| BlogPostView::new(post, lang))
@@ -116,6 +128,14 @@ pub async fn blog_post(
     context.insert("post", &view);
     context.insert("content", &content);
     context.insert("related_posts", &related);
+    context.insert(
+        "article_published",
+        &view.date.format("%Y-%m-%d").to_string(),
+    );
+    context.insert(
+        "article_modified",
+        &view.modified.format("%Y-%m-%d").to_string(),
+    );
 
     pages::render(&state, "blog_post.html", &context, lang)
 }

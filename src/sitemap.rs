@@ -3,9 +3,11 @@ use axum::http::{HeaderValue, StatusCode, header};
 use axum::response::{IntoResponse, Response};
 
 use crate::config::AppConfig;
+use crate::extract::Lang;
 use crate::language::Language;
 use crate::models::blog_post::BlogPost;
 use crate::state::AppState;
+use crate::translations::Translations;
 
 /// Pages that exist in every language, with their crawl hints.
 const STATIC_PAGES: [(&str, &str, &str); 13] = [
@@ -53,14 +55,28 @@ pub async fn robots(Extension(state): Extension<AppState>) -> Response {
         .into_response()
 }
 
+/// `GET /{lang}/blog/feed.xml`
+///
+/// RSS 2.0 feed of the blog in one language, so readers and aggregators
+/// pick up new posts without visiting the site.
+pub async fn feed(Lang(lang): Lang, Extension(state): Extension<AppState>) -> Response {
+    let body = render_feed(&state.config, &state.translations, lang, state.blog.posts());
+    feed_response(body)
+}
+
+fn feed_response(body: String) -> Response {
+    content_response(body, "application/rss+xml; charset=utf-8")
+}
+
 fn xml_response(body: String) -> Response {
+    content_response(body, "application/xml; charset=utf-8")
+}
+
+fn content_response(body: String, content_type: &'static str) -> Response {
     (
         StatusCode::OK,
         [
-            (
-                header::CONTENT_TYPE,
-                HeaderValue::from_static("application/xml; charset=utf-8"),
-            ),
+            (header::CONTENT_TYPE, HeaderValue::from_static(content_type)),
             (
                 header::CACHE_CONTROL,
                 HeaderValue::from_static("public, max-age=3600"),
@@ -97,8 +113,8 @@ pub fn render_sitemap(config: &AppConfig, posts: &[BlogPost]) -> String {
     }
 
     for post in posts {
-        let path = format!("blog/{}", post.id);
-        let lastmod = post.date.format("%Y-%m-%d").to_string();
+        let path = format!("blog/{}", post.url_slug());
+        let lastmod = post.modified().format("%Y-%m-%d").to_string();
         for language in Language::ALL {
             xml.push_str(&url_entry(
                 config,
@@ -112,6 +128,72 @@ pub fn render_sitemap(config: &AppConfig, posts: &[BlogPost]) -> String {
     }
 
     xml.push_str("</urlset>\n");
+    xml
+}
+
+pub fn render_feed(
+    config: &AppConfig,
+    translations: &Translations,
+    lang: Language,
+    posts: &[BlogPost],
+) -> String {
+    let blog_url = page_url(config, lang, "blog");
+    let feed_url = page_url(config, lang, "blog/feed.xml");
+    let description = translations.text_or(lang, "meta.blog.description", "");
+
+    let mut xml = String::from(
+        "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n\
+         <rss version=\"2.0\" xmlns:atom=\"http://www.w3.org/2005/Atom\">\n\
+         \x20   <channel>\n",
+    );
+    xml.push_str("        <title>Mechardo Labs - Blog</title>\n");
+    xml.push_str(&format!("        <link>{}</link>\n", escape_xml(&blog_url)));
+    xml.push_str(&format!(
+        "        <description>{}</description>\n",
+        escape_xml(description)
+    ));
+    xml.push_str(&format!("        <language>{}</language>\n", lang.as_str()));
+    xml.push_str(&format!(
+        "        <atom:link href=\"{}\" rel=\"self\" type=\"application/rss+xml\"/>\n",
+        escape_xml(&feed_url)
+    ));
+    if let Some(latest) = posts.iter().map(BlogPost::modified).max() {
+        xml.push_str(&format!(
+            "        <lastBuildDate>{}</lastBuildDate>\n",
+            latest.to_rfc2822()
+        ));
+    }
+
+    for post in posts {
+        let url = page_url(config, lang, &format!("blog/{}", post.url_slug()));
+        let summary = post
+            .get_description(lang)
+            .or(post.get_summary(lang))
+            .unwrap_or("");
+        xml.push_str("        <item>\n");
+        xml.push_str(&format!(
+            "            <title>{}</title>\n",
+            escape_xml(post.get_title(lang))
+        ));
+        xml.push_str(&format!("            <link>{}</link>\n", escape_xml(&url)));
+        xml.push_str(&format!(
+            "            <guid isPermaLink=\"true\">{}</guid>\n",
+            escape_xml(&url)
+        ));
+        xml.push_str(&format!(
+            "            <pubDate>{}</pubDate>\n",
+            post.date.to_rfc2822()
+        ));
+        if !summary.is_empty() {
+            xml.push_str(&format!(
+                "            <description>{}</description>\n",
+                escape_xml(summary)
+            ));
+        }
+        xml.push_str("        </item>\n");
+    }
+
+    xml.push_str("    </channel>\n</rss>\n");
     xml
 }
 
@@ -207,12 +289,23 @@ mod tests {
         let post = posts.first().expect("at least one post");
         assert!(xml.contains(&format!(
             "<loc>{}/es/blog/{}</loc>",
-            config.base_url, post.id
+            config.base_url,
+            post.url_slug()
         )));
         assert!(xml.contains(&format!(
             "<lastmod>{}</lastmod>",
-            post.date.format("%Y-%m-%d")
+            post.modified().format("%Y-%m-%d")
         )));
+    }
+
+    #[test]
+    fn lists_posts_on_their_slug_only() {
+        let config = config();
+        let posts = posts();
+        let xml = render_sitemap(&config, &posts);
+        for post in posts.iter().filter(|post| post.slug.is_some()) {
+            assert!(!xml.contains(&format!("/blog/{}<", post.id)));
+        }
     }
 
     #[test]
@@ -232,6 +325,32 @@ mod tests {
         let robots = render_robots(&config);
         assert!(robots.contains(&format!("Sitemap: {}/sitemap.xml", config.base_url)));
         assert!(!robots.contains("Disallow: /static/"));
+    }
+
+    #[test]
+    fn feed_lists_every_post_on_its_slug() {
+        let config = config();
+        let posts = posts();
+        let translations = Translations::load(std::path::Path::new("translations"));
+        for language in Language::ALL {
+            let xml = render_feed(&config, &translations, language, &posts);
+            assert!(xml.starts_with("<?xml"));
+            assert!(xml.trim_end().ends_with("</rss>"));
+            assert_eq!(xml.matches("<item>").count(), posts.len());
+            assert!(xml.contains(&format!(
+                "<atom:link href=\"{}/{}/blog/feed.xml\"",
+                config.base_url,
+                language.as_str()
+            )));
+            for post in &posts {
+                assert!(xml.contains(&format!(
+                    "<link>{}/{}/blog/{}</link>",
+                    config.base_url,
+                    language.as_str(),
+                    post.url_slug()
+                )));
+            }
+        }
     }
 
     #[test]

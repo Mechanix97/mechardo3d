@@ -1,20 +1,28 @@
 [
     {
         "id": "4",
+        "slug": "esp32-iot-alarm-esphome-mqtt-rust",
         "title": {
             "es": "Alarma IoT con Rust, MQTT, ESPHome y Telegram",
             "en": "IoT Alarm with Rust, MQTT, ESPHome and Telegram"
         },
         "summary": {
-            "es": "Un sistema de alarma IoT completo que integra hardware y software utilizando tecnologías modernas de código abierto.",
-            "en": "A complete IoT alarm system integrating hardware and software using modern open-source technologies."
+            "es": "Reciclé la alarma cableada que había en casa: un ESP32 con ESPHome lee los sensores, Mosquitto mueve los mensajes y un servicio en Rust decide cuándo sonar y avisa por Telegram.",
+            "en": "I reused the wired alarm that was already in my house: an ESP32 running ESPHome reads the sensors, Mosquitto moves the messages and a Rust service decides when to sound the sirens and alerts me on Telegram."
+        },
+        "description": {
+            "es": "Cómo reciclé una alarma cableada con un ESP32 y ESPHome, un broker MQTT (Mosquitto) y un servicio en Rust que manda los avisos por Telegram.",
+            "en": "How I reused an old wired house alarm with an ESP32 running ESPHome, a Mosquitto MQTT broker and a Rust service that sends alerts to Telegram."
         },
         "thumbnail": "/static/images/blog/alarma-iot/thumbnail.webp",
+        "og_image": "/static/images/blog/alarma-iot/og.jpg",
         "route": "iot-alarm",
-        "date": "18-08-2025"
+        "date": "18-08-2025",
+        "updated": "16-12-2026"
     },
     {
         "id": "5",
+        "slug": "smart-water-meter-stm32-lte-m-rust",
         "title": {
             "es": "Telemedición de agua: de la PCB al clúster",
             "en": "Water telemetering: from the PCB to the cluster"
@@ -23,7 +31,12 @@
             "es": "Nuestro trabajo profesional de Ingeniería Electrónica: un sistema completo de medición inteligente de agua, con ocho años de autonomía, un servidor en Rust y tres problemas que no estaban en el plan.",
             "en": "Our Electronics Engineering capstone: a complete smart water metering system, with eight years of battery life, a server in Rust and three problems that were not in the plan."
         },
+        "description": {
+            "es": "Medidor de agua inteligente con STM32L0 y LTE-M: ocho años a batería, un servidor en Rust en clúster y tres problemas que no estaban en el plan.",
+            "en": "A smart water meter with an STM32L0 and LTE-M: eight years on one battery, a clustered Rust server and three problems that were not in the plan."
+        },
         "thumbnail": "/static/images/blog/tpp-smart-meter/thumbnail.webp",
+        "og_image": "/static/images/blog/tpp-smart-meter/og.jpg",
         "route": "tpp-smart-meter",
         "date": "28-08-2026"
     }

@@ -7,10 +7,10 @@
       "description": "Lucas Rack: ingeniero de software en aplicaciones de AI/LLM, sistemas distribuidos en Rust y electrónica propia. Experiencia, proyectos y CV."
     },
     "blog": {
-      "description": "Blog de Mechardo Labs: artículos sobre Rust, blockchain, electrónica y desarrollo de software."
+      "description": "Blog de Mechardo Labs: proyectos de electrónica, firmware, IoT y Rust contados de punta a punta, con el código y lo que no salió como esperaba."
     },
     "blog_post": {
-      "description": "Artículo del blog de Mechardo Labs sobre Rust, blockchain, electrónica y desarrollo de software."
+      "description": "Artículo del blog de Mechardo Labs sobre electrónica, firmware, IoT y Rust."
     },
     "contact": {
       "description": "Escribinos a Mechardo Labs por email, GitHub, LinkedIn o Discord."
