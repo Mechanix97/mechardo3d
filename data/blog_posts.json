@@ -38,6 +38,7 @@
         "thumbnail": "/static/images/blog/tpp-smart-meter/thumbnail.webp",
         "og_image": "/static/images/blog/tpp-smart-meter/og.jpg",
         "route": "tpp-smart-meter",
-        "date": "28-08-2026"
+        "date": "28-08-2026",
+        "updated": "16-12-2026"
     }
 ]
