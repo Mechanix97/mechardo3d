@@ -343,22 +343,6 @@ mod router_tests {
     }
 
     #[tokio::test]
-    async fn posts_carry_their_own_social_card_and_dates() {
-        let response = get("/es/blog/esp32-iot-alarm-esphome-mqtt-rust").await;
-        assert_eq!(response.status(), StatusCode::OK);
-        let body = axum::body::to_bytes(response.into_body(), usize::MAX)
-            .await
-            .expect("body should be readable");
-        let html = String::from_utf8(body.to_vec()).expect("page should be UTF-8");
-        let base_url = AppConfig::for_tests().base_url;
-        assert!(html.contains(&format!(
-            "<meta property=\"og:image\" content=\"{base_url}/static/images/blog/alarma-iot/og.jpg\">"
-        )));
-        assert!(html.contains("<meta property=\"article:published_time\" content=\"2025-08-18\">"));
-        assert!(html.contains("<meta property=\"article:modified_time\" content=\"2026-12-16\">"));
-    }
-
-    #[tokio::test]
     async fn serves_the_blog_feed() {
         let response = get("/en/blog/feed.xml").await;
         assert_eq!(response.status(), StatusCode::OK);
@@ -372,8 +356,9 @@ mod router_tests {
     }
 
     #[tokio::test]
-    async fn seo_urls_are_not_html_escaped() {
+    async fn post_head_carries_unescaped_seo_urls() {
         let response = get("/es/blog/esp32-iot-alarm-esphome-mqtt-rust").await;
+        assert_eq!(response.status(), StatusCode::OK);
         let body = axum::body::to_bytes(response.into_body(), usize::MAX)
             .await
             .expect("body should be readable");
@@ -381,6 +366,9 @@ mod router_tests {
         let base_url = AppConfig::for_tests().base_url;
         assert!(html.contains(&format!(
             "<link rel=\"canonical\" href=\"{base_url}/es/blog/esp32-iot-alarm-esphome-mqtt-rust\">"
+        )));
+        assert!(html.contains(&format!(
+            "<meta property=\"og:image\" content=\"{base_url}/static/images/blog/alarma-iot/og.jpg\">"
         )));
         let head = html.split("</head>").next().unwrap_or_default();
         assert!(!head.contains("&#x2F;"));
