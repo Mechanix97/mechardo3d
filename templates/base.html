@@ -32,9 +32,15 @@
     <meta property="og:image:height" content="630">
     <meta property="og:site_name" content="Mechardo Labs">
     <meta property="og:locale" content="{{ og_locale | default(value='es_ES') }}">
+    {% if article_published %}
+    <meta property="article:published_time" content="{{ article_published }}">
+    <meta property="article:modified_time" content="{{ article_modified }}">
+    <meta property="article:author" content="Lucas Rack">
+    {% endif %}
 
     <!-- Twitter Card Tags -->
     <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:site" content="@MechardoLabs">
     <meta name="twitter:title" content="{{ og_title }}">
     <meta name="twitter:description" content="{{ og_description | default(value=meta_description) }}">
     <meta name="twitter:image" content="{{ og_image | safe }}">
@@ -45,6 +51,8 @@
     {{ json_ld_schema | safe }}
     </script>
     {% endif %}
+
+    <link rel="alternate" type="application/rss+xml" title="Mechardo Labs - Blog" href="/{{ lang | default(value='es') }}/blog/feed.xml">
 
     <link rel="preload" href="/static/fonts/ibm-plex-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="preload" href="/static/fonts/ibm-plex-mono-400-latin.woff2" as="font" type="font/woff2" crossorigin>

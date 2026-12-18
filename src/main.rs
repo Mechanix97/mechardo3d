@@ -122,6 +122,7 @@ fn router(state: AppState) -> Router {
             "/{lang}/contact_success",
             get(routes::contact::contact_success),
         )
+        .route("/{lang}/blog/feed.xml", get(sitemap::feed))
         .route("/{lang}/blog/{id}", get(routes::blog::blog_post))
         .route("/{lang}/blog", get(routes::blog::blog))
         .route(
@@ -330,15 +331,44 @@ mod router_tests {
     }
 
     #[tokio::test]
-    async fn seo_urls_are_not_html_escaped() {
-        let response = get("/es/blog/4").await;
+    async fn old_post_ids_move_to_the_slug() {
+        for (path, expected) in [
+            ("/es/blog/4", "/es/blog/esp32-iot-alarm-esphome-mqtt-rust"),
+            ("/en/blog/5", "/en/blog/smart-water-meter-stm32-lte-m-rust"),
+        ] {
+            let response = get(path).await;
+            assert_eq!(response.status(), StatusCode::PERMANENT_REDIRECT);
+            assert_eq!(location(&response), expected);
+        }
+    }
+
+    #[tokio::test]
+    async fn serves_the_blog_feed() {
+        let response = get("/en/blog/feed.xml").await;
+        assert_eq!(response.status(), StatusCode::OK);
+        assert_eq!(
+            response
+                .headers()
+                .get(axum::http::header::CONTENT_TYPE)
+                .and_then(|value| value.to_str().ok()),
+            Some("application/rss+xml; charset=utf-8")
+        );
+    }
+
+    #[tokio::test]
+    async fn post_head_carries_unescaped_seo_urls() {
+        let response = get("/es/blog/esp32-iot-alarm-esphome-mqtt-rust").await;
+        assert_eq!(response.status(), StatusCode::OK);
         let body = axum::body::to_bytes(response.into_body(), usize::MAX)
             .await
             .expect("body should be readable");
         let html = String::from_utf8(body.to_vec()).expect("page should be UTF-8");
         let base_url = AppConfig::for_tests().base_url;
         assert!(html.contains(&format!(
-            "<link rel=\"canonical\" href=\"{base_url}/es/blog/4\">"
+            "<link rel=\"canonical\" href=\"{base_url}/es/blog/esp32-iot-alarm-esphome-mqtt-rust\">"
+        )));
+        assert!(html.contains(&format!(
+            "<meta property=\"og:image\" content=\"{base_url}/static/images/blog/alarma-iot/og.jpg\">"
         )));
         let head = html.split("</head>").next().unwrap_or_default();
         assert!(!head.contains("&#x2F;"));

@@ -16,7 +16,7 @@
         {# The newest post leads as a wide card: image and text side by side
            from the tablet breakpoint up. #}
         <article class="card md:grid md:grid-cols-2">
-            <a href="/{{ lang }}/blog/{{ post.id }}" tabindex="-1" aria-hidden="true"
+            <a href="/{{ lang }}/blog/{{ post.slug }}" tabindex="-1" aria-hidden="true"
                 class="card-media md:aspect-auto md:min-h-[26rem] md:border-r md:border-b-0">
                 <img src="{{ post.thumbnail | default(value='/static/images/martin-fierro.avif') }}" alt=""
                     width="1200" height="675" fetchpriority="high" decoding="async">
@@ -24,10 +24,10 @@
             <div class="flex flex-col justify-center gap-4 p-5 md:p-12">
                 <p class="meta"><span class="text-lime">{{ t.labels.latest }}</span> · <time datetime="{{ post.date }}">{{ post.date | date_format(lang=lang) }}</time></p>
                 <h2 class="card-title text-2xl leading-tight font-semibold tracking-tight md:text-[2.375rem]">
-                    <a href="/{{ lang }}/blog/{{ post.id }}">{{ post.title }}</a>
+                    <a href="/{{ lang }}/blog/{{ post.slug }}">{{ post.title }}</a>
                 </h2>
                 <p class="text-[0.9375rem] leading-relaxed text-muted md:text-[1.0625rem]">{{ post.summary | default(value=t.blog.summary_default) }}</p>
-                <a href="/{{ lang }}/blog/{{ post.id }}" class="link-arrow min-h-11">{{ t.blog.read_post }}<span class="sr-only">: {{ post.title }}</span>
+                <a href="/{{ lang }}/blog/{{ post.slug }}" class="link-arrow min-h-11">{{ t.blog.read_post }}<span class="sr-only">: {{ post.title }}</span>
                     <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
                         stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                         <path d="M5 12h14M13 6l6 6-6 6" />
