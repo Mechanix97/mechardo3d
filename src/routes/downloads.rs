@@ -32,7 +32,14 @@ async fn serve(state: &AppState, store: &ReleaseAssetStore, lang: Language) -> R
 
     let Some(pdf) = store.pdf(lang).await else {
         warn!("A download is configured but no PDF could be served");
-        return pages::server_error(state, lang);
+        // 503 + Retry-After, not 500: the asset lives on GitHub, so this is
+        // usually temporary, and crawlers retry instead of flagging the page.
+        let mut response = pages::server_error(state, lang);
+        *response.status_mut() = StatusCode::SERVICE_UNAVAILABLE;
+        response
+            .headers_mut()
+            .insert(header::RETRY_AFTER, HeaderValue::from_static("3600"));
+        return response;
     };
 
     let disposition = HeaderValue::from_str(&format!(
